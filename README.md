@@ -26,9 +26,12 @@ src/
 ├── styles/main.css           tokens (cores, fontes, raios) e componentes (.card, .btn, .chip…)
 ├── config/constants.js       valores padrão, margens com chip próprio, itens de custo e cores
 ├── core/pricing.js           fórmula do custo e do preço (pura, sem DOM)
-├── utils/number.js           ler e formatar números, horas, moeda e data (pt-BR)
+├── utils/number.js           ler e formatar números, horas e moeda (pt-BR)
+├── utils/date.js             datas por extenso e ISO com fuso local
+├── utils/download.js         baixar um objeto como arquivo .json
 ├── utils/file.js             ler arquivo como base64
 ├── services/settingsStorage.js  salvar/ler os valores fixos no localStorage
+├── services/quoteExport.js   monta o JSON exportado do orçamento
 ├── services/printReader.js   leitura do print do Maker World via API
 └── ui/                       componentes da tela
     ├── dom.js                helpers de DOM
@@ -52,7 +55,11 @@ tests/                        testes (Vitest)
 
 ## Deploy
 
-O `netlify.toml` já está configurado: no Netlify, basta apontar para o repositório (build `npm run build`, pasta `dist`).
+**GitHub Pages (atual):** cada push na `main` roda o workflow `.github/workflows/deploy.yml`, que instala as dependências, roda os testes, gera o `dist/` e publica. Se algum teste falhar, o site não é atualizado. O andamento fica na aba *Actions* do repositório.
+
+O `vite.config.js` usa `base: "./"` (caminhos relativos), então o mesmo build funciona em `usuario.github.io/repositorio/` e na raiz de qualquer domínio.
+
+**Netlify (alternativa):** o `netlify.toml` já está configurado; basta apontar para o repositório (build `npm run build`, pasta `dist`).
 
 ## Observação: "Ler print do Maker World"
 
