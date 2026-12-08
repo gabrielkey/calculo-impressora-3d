@@ -1,0 +1,133 @@
+@import "tailwindcss" source(none);
+
+/* Onde o Tailwind procura classes. */
+@source "../../index.html";
+@source "../**/*.js";
+
+/* ==========================================================================
+   Design tokens
+   Mudou uma cor ou fonte aqui, muda no site inteiro.
+   ========================================================================== */
+@theme {
+  /* Paleta enxuta: só as cores do projeto (remove a paleta padrão do Tailwind). */
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-concrete: #e7e4dd; /* fundo da página */
+  --color-paper: #fff; /* fundo dos cartões */
+  --color-field: #fbfaf8; /* fundo de campos, chips e avisos */
+  --color-ink: #16181a; /* texto principal */
+  --color-ink-muted: #6b6e70; /* texto secundário */
+  --color-ink-subtle: #9a9c9e; /* legenda sobre fundo escuro */
+  --color-placeholder: #757575;
+  --color-line: #d3cfc6; /* bordas e divisórias */
+  --color-accent: #f4511e; /* laranja: ação principal, foco, filamento */
+  --color-teal: #14615c; /* status positivo, energia */
+  --color-sand: #c8b896; /* falha, destaques sobre fundo escuro */
+  --color-graphite: #3c4043; /* máquina, divisórias escuras */
+  --color-steel: #8e9ba6; /* embalagem */
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+
+  --radius-card: 4px;
+  --radius-control: 3px;
+  --radius-swatch: 2px;
+
+  --animate-rise: rise 0.28s ease-out;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+@layer base {
+  html {
+    color-scheme: light only;
+    @apply bg-concrete;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+    }
+  }
+}
+
+@page {
+  margin: 16mm;
+}
+
+/* ==========================================================================
+   Utilitário: legenda monoespaçada em caixa-alta
+   ========================================================================== */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   Componentes reutilizados em vários pontos da página
+   ========================================================================== */
+@layer components {
+  .card {
+    @apply mb-3.5 rounded-card border border-line bg-paper px-3.5 py-4 print:break-inside-avoid print:border-black;
+  }
+
+  .card-title {
+    @apply eyebrow mb-3.5 flex items-center gap-2.5 text-ink-muted after:h-px after:flex-1 after:bg-line;
+  }
+
+  .field {
+    @apply mb-3.5;
+  }
+
+  .field-label {
+    @apply mb-1.25 block text-[13px] font-semibold;
+  }
+
+  .field-hint {
+    @apply text-[12px] font-normal text-ink-muted;
+  }
+
+  .text-input {
+    @apply w-full rounded-control border border-line bg-field px-3 py-2.75 font-mono text-[17px] leading-[normal] text-ink placeholder:text-placeholder focus:border-transparent focus:outline-2 focus:outline-offset-1 focus:outline-accent;
+  }
+
+  .chip {
+    @apply cursor-pointer rounded-control border border-line bg-field px-3.5 py-2.25 font-mono text-[14px] leading-[normal] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper;
+  }
+
+  .btn {
+    @apply w-full cursor-pointer rounded-control font-sans font-bold tracking-[.01em] leading-[normal] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink active:translate-y-px;
+  }
+
+  .btn-primary {
+    @apply bg-accent p-4 text-[17px] text-white;
+  }
+
+  .btn-secondary {
+    @apply border-2 border-ink bg-paper p-3.5 text-[15px] text-ink;
+  }
+
+  .btn-inverse {
+    @apply border-2 border-ink bg-ink p-3.5 text-[15px] text-paper;
+  }
+
+  /* Mensagem curta abaixo dos botões. data-tone="error" deixa em laranja. */
+  .status {
+    @apply mt-2.5 min-h-4 font-mono text-[12px] text-teal data-[tone=error]:text-accent print:hidden;
+  }
+}

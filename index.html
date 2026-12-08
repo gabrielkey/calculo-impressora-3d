@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light only" />
+    <title>Custo de impressão 3D</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body
+    class="mx-auto max-w-[640px] bg-concrete px-3.5 pt-4.5 pb-15 font-sans text-[16px] leading-[1.45] text-ink print:max-w-none print:bg-white print:p-0 print:text-[12pt]"
+  >
+    <header class="mt-1.5 mb-5 print:hidden">
+      <h1 class="text-[26px] leading-[1.05] font-extrabold tracking-[-.03em]">Quanto custa essa peça</h1>
+      <p class="eyebrow mt-1.5 text-ink-muted">Filamento · energia · máquina · falha · margem</p>
+    </header>
+
+    <main>
+      <!-- ================= Dados da impressão ================= -->
+      <section class="card print:hidden" aria-labelledby="jobTitle">
+        <h2 id="jobTitle" class="card-title">Esta impressão</h2>
+
+        <div class="field">
+          <label for="partName" class="field-label">Nome da peça ou projeto</label>
+          <input type="text" id="partName" class="text-input" placeholder="Suporte de planta Stealth" />
+        </div>
+
+        <div class="field">
+          <label for="partWeight" class="field-label">Peso da peça <span class="field-hint">em gramas</span></label>
+          <input type="text" id="partWeight" class="text-input" inputmode="decimal" placeholder="120" />
+        </div>
+
+        <div class="field">
+          <label for="printTime" class="field-label">
+            Tempo de impressão <span class="field-hint">em horas, igual ao Maker World</span>
+          </label>
+          <input type="text" id="printTime" class="text-input" inputmode="decimal" placeholder="3,9" />
+        </div>
+
+        <div class="field">
+          <label for="quantity" class="field-label">Quantidade de peças</label>
+          <input type="text" id="quantity" class="text-input" inputmode="numeric" value="1" />
+        </div>
+
+        <div class="field">
+          <p id="depreciationLabel" class="field-label">
+            Depreciação da máquina <span class="field-hint">quanto dela entra nesta peça</span>
+          </p>
+          <div id="depreciationChips" class="flex flex-wrap gap-2" role="group" aria-labelledby="depreciationLabel">
+            <button type="button" class="chip" data-value="100" aria-pressed="true">100%</button>
+            <button type="button" class="chip" data-value="75" aria-pressed="false">75%</button>
+            <button type="button" class="chip" data-value="50" aria-pressed="false">50%</button>
+            <button type="button" class="chip" data-value="25" aria-pressed="false">25%</button>
+            <button type="button" class="chip" data-value="custom" aria-pressed="false">R$</button>
+          </div>
+          <div id="depreciationCustomBox" class="mt-2.5" hidden>
+            <input
+              type="text"
+              id="depreciationCustom"
+              class="text-input"
+              inputmode="decimal"
+              placeholder="valor em reais por peça"
+              aria-label="Depreciação em reais por peça"
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <p id="markupLabel" class="field-label">Margem de lucro <span class="field-hint">markup sobre o custo</span></p>
+          <div id="markupChips" class="flex flex-wrap gap-2" role="group" aria-labelledby="markupLabel">
+            <button type="button" class="chip" data-value="50" aria-pressed="false">50%</button>
+            <button type="button" class="chip" data-value="75" aria-pressed="false">75%</button>
+            <button type="button" class="chip" data-value="100" aria-pressed="true">100%</button>
+            <button type="button" class="chip" data-value="custom" aria-pressed="false">outro</button>
+          </div>
+          <div id="markupCustomBox" class="mt-2.5" hidden>
+            <input
+              type="text"
+              id="markupCustom"
+              class="text-input"
+              inputmode="decimal"
+              placeholder="130"
+              aria-label="Margem de lucro em %"
+            />
+          </div>
+        </div>
+
+        <button type="button" id="calculateButton" class="btn btn-primary">Calcular preço</button>
+
+        <button type="button" id="readPrintButton" class="btn btn-secondary mt-2.5">Ler print do Maker World</button>
+        <input type="file" id="printFile" class="hidden" accept="image/*" />
+        <div id="printStatus" class="status" role="status"></div>
+      </section>
+
+      <!-- ================= Resultado (também é o conteúdo do PDF) ================= -->
+      <section id="result" class="hidden data-visible:block data-visible:animate-rise print:block">
+        <div class="hidden print:mb-4 print:block">
+          <h2 id="sheetTitle" class="text-[20pt] font-bold tracking-[-.02em]"></h2>
+          <p id="sheetMeta" class="mt-1 font-mono text-[9pt] tracking-[.12em] text-black uppercase"></p>
+        </div>
+
+        <div
+          class="mb-3.5 rounded-card bg-ink px-4 py-4.5 text-paper print:border-2 print:border-black print:bg-white print:text-black"
+        >
+          <p class="eyebrow text-ink-subtle print:text-black">Preço de venda por peça</p>
+          <p
+            id="unitPrice"
+            class="mt-0.5 font-mono text-[40px] font-bold tracking-[-.02em] text-white print:text-[30pt] print:text-black"
+          >R$ 0,00</p>
+          <p id="profitLine" class="mt-2 font-mono text-[12px] text-sand print:text-black"></p>
+          <p
+            id="batchLine"
+            class="mt-2 border-t border-graphite pt-2 font-mono text-[13px] text-white empty:hidden print:text-black"
+          ></p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Como o preço se forma</h2>
+          <div
+            id="costStack"
+            class="mb-3 flex h-4 overflow-hidden rounded-swatch [print-color-adjust:exact] print:border print:border-black"
+          ></div>
+          <table id="costTable" class="w-full border-collapse font-mono text-[13px] [print-color-adjust:exact]"></table>
+          <div
+            id="breakEvenNote"
+            class="mt-3 border-l-2 border-sand bg-field px-2.5 py-2 text-[12.5px] text-ink-muted print:border-black print:bg-white print:text-black"
+          ></div>
+        </div>
+
+        <div class="card flex gap-2.5 p-3 print:hidden">
+          <button type="button" id="pdfButton" class="btn btn-inverse flex-1">Gerar PDF</button>
+          <button type="button" id="newPartButton" class="btn btn-secondary flex-1">Nova peça</button>
+        </div>
+      </section>
+
+      <!-- ================= Valores fixos (salvos no navegador) ================= -->
+      <section id="settings" class="card print:hidden">
+        <details class="group">
+          <summary
+            class="eyebrow cursor-pointer list-none py-0.5 text-ink-muted before:text-accent before:content-['▸_'] group-open:mb-3.5 group-open:before:content-['▾_'] [&::-webkit-details-marker]:hidden"
+          >Meus valores fixos</summary>
+
+          <div class="field flex gap-2.5 *:flex-1">
+            <div>
+              <label for="spoolPrice" class="field-label">Preço do rolo <span class="field-hint">R$</span></label>
+              <input type="text" id="spoolPrice" class="text-input" inputmode="decimal" data-setting="spoolPrice" />
+            </div>
+            <div>
+              <label for="spoolWeight" class="field-label">Peso do rolo <span class="field-hint">g</span></label>
+              <input type="text" id="spoolWeight" class="text-input" inputmode="decimal" data-setting="spoolWeight" />
+            </div>
+          </div>
+
+          <div class="field flex gap-2.5 *:flex-1">
+            <div>
+              <label for="energyRate" class="field-label">Tarifa kWh <span class="field-hint">R$</span></label>
+              <input type="text" id="energyRate" class="text-input" inputmode="decimal" data-setting="energyRate" />
+            </div>
+            <div>
+              <label for="printerPower" class="field-label">Potência <span class="field-hint">watts</span></label>
+              <input type="text" id="printerPower" class="text-input" inputmode="decimal" data-setting="printerPower" />
+            </div>
+          </div>
+
+          <div class="field flex gap-2.5 *:flex-1">
+            <div>
+              <label for="printerPrice" class="field-label">Valor da impressora <span class="field-hint">R$</span></label>
+              <input type="text" id="printerPrice" class="text-input" inputmode="decimal" data-setting="printerPrice" />
+            </div>
+            <div>
+              <label for="printerLifespan" class="field-label">Vida útil <span class="field-hint">horas</span></label>
+              <input
+                type="text"
+                id="printerLifespan"
+                class="text-input"
+                inputmode="decimal"
+                data-setting="printerLifespan"
+              />
+            </div>
+          </div>
+
+          <div class="field flex gap-2.5 *:flex-1">
+            <div>
+              <label for="packagingCost" class="field-label">Embalagem <span class="field-hint">R$ por peça</span></label>
+              <input
+                type="text"
+                id="packagingCost"
+                class="text-input"
+                inputmode="decimal"
+                data-setting="packagingCost"
+              />
+            </div>
+            <div>
+              <label for="failureRate" class="field-label">Taxa de falha <span class="field-hint">%</span></label>
+              <input type="text" id="failureRate" class="text-input" inputmode="decimal" data-setting="failureRate" />
+            </div>
+          </div>
+
+          <div id="settingsStatus" class="status" role="status"></div>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>
