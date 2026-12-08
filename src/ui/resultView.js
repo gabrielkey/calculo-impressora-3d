@@ -1,10 +1,6 @@
 import { COST_ITEMS } from "../config/constants.js";
-import {
-  formatCurrency,
-  formatDecimal,
-  formatHoursMinutes,
-  formatLongDate,
-} from "../utils/number.js";
+import { formatLongDate } from "../utils/date.js";
+import { formatCurrency, formatDecimal, formatHoursMinutes, formatPercent } from "../utils/number.js";
 import { byId, createElement } from "./dom.js";
 
 const DEFAULT_SHEET_TITLE = "Orçamento de impressão 3D";
@@ -16,12 +12,14 @@ const BATCH_CELL = "py-2 text-ink-muted";
 const VALUE_CELL = "text-right whitespace-nowrap";
 
 /**
+ * Orçamento calculado: tudo o que a tela, o PDF e o JSON precisam.
  * @typedef {object} Quote
- * @property {{name: string, weightGrams: number, hours: number, quantity: number}} job
+ * @property {{name: string, weightGrams: number, hours: number, quantity: number, otherCosts: number}} job
  * @property {import("../core/pricing.js").Settings} settings
  * @property {import("../core/pricing.js").Depreciation} depreciation
  * @property {number} markup
  * @property {import("../core/pricing.js").Pricing} pricing
+ * @property {Date} createdAt
  */
 
 /**
@@ -34,6 +32,7 @@ export function createResultView() {
     sheetMeta: byId("sheetMeta"),
     unitPrice: byId("unitPrice"),
     profitLine: byId("profitLine"),
+    taxLine: byId("taxLine"),
     batchLine: byId("batchLine"),
     costStack: byId("costStack"),
     costTable: byId("costTable"),
@@ -42,24 +41,30 @@ export function createResultView() {
 
   /** @param {Quote} quote */
   function render(quote) {
-    const { job, markup, pricing } = quote;
+    const { job, settings, markup, pricing } = quote;
     const notes = describeCosts(quote);
+    const hasTax = settings.taxRate !== 0;
+    const items = COST_ITEMS.filter((item) => !(item.hideWhenZero && pricing.costs[item.key] === 0));
 
-    el.costStack.replaceChildren(...COST_ITEMS.map((item) => stackSegment(item, pricing)));
-    el.costTable.replaceChildren(costTableBody(pricing, notes, job.quantity));
+    el.costStack.replaceChildren(...items.map((item) => stackSegment(item, pricing)));
+    el.costTable.replaceChildren(costTableBody(items, pricing, notes, job.quantity));
 
     el.unitPrice.textContent = formatCurrency(pricing.unitPrice);
     el.profitLine.textContent =
       `lucro de ${formatCurrency(pricing.unitProfit)} por peça · markup de ${formatDecimal(markup, 0)}%`;
+    el.taxLine.textContent = hasTax
+      ? `imposto de ${formatCurrency(pricing.unitTax)} por peça · ${formatPercent(settings.taxRate)} da venda`
+      : "";
     el.batchLine.textContent =
       job.quantity > 1
         ? `${job.quantity} peças fecham em ${formatCurrency(pricing.batch.price)}, ` +
-          `com lucro de ${formatCurrency(pricing.batch.profit)}`
+          `com lucro de ${formatCurrency(pricing.batch.profit)}` +
+          (hasTax ? ` e imposto de ${formatCurrency(pricing.batch.tax)}` : "")
         : "";
-    el.breakEvenNote.textContent = `Abaixo de ${formatCurrency(pricing.unitCost)} você trabalha de graça.`;
+    el.breakEvenNote.textContent = `Abaixo de ${formatCurrency(pricing.breakEvenPrice)} você trabalha de graça.`;
 
     el.sheetTitle.textContent = job.name || DEFAULT_SHEET_TITLE;
-    el.sheetMeta.textContent = `${formatLongDate(new Date())} · ${job.quantity} ${job.quantity > 1 ? "peças" : "peça"}`;
+    el.sheetMeta.textContent = `${formatLongDate(quote.createdAt)} ·${job.quantity} ${job.quantity > 1 ? "peças" : "peça"}`;
   }
 
   return {
@@ -97,6 +102,7 @@ function describeCosts({ job, settings, depreciation, pricing }) {
     machine: machineNote,
     failure: `${formatDecimal(settings.failureRate, 0)}%`,
     packaging: "",
+    other: "",
   };
 }
 
@@ -108,8 +114,8 @@ function stackSegment(item, pricing) {
   return segment;
 }
 
-function costTableBody(pricing, notes, quantity) {
-  const rows = COST_ITEMS.map((item) => {
+function costTableBody(items, pricing, notes, quantity) {
+  const rows = items.map((item) => {
     const swatch = createElement("span", `mr-2 inline-block size-2.25 rounded-swatch align-baseline ${item.colorClass}`);
     const label = [swatch, item.label];
     if (notes[item.key]) label.push(" ", createElement("span", "text-ink-muted", notes[item.key]));

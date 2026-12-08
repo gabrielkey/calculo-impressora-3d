@@ -4,6 +4,7 @@ import {
   formatDecimal,
   formatHoursMinutes,
   formatInputNumber,
+  formatPercent,
   parseHours,
   parseNumber,
 } from "../src/utils/number.js";
@@ -58,6 +59,11 @@ describe("formatação", () => {
 
   it("formatDecimal fixa as casas", () => {
     expect(formatDecimal(0.482, 2)).toBe("0,48");
+  });
+
+  it("formatPercent mostra casas decimais só quando existem", () => {
+    expect(formatPercent(6)).toBe("6%");
+    expect(formatPercent(4.5)).toBe("4,5%");
   });
 
   it("formatInputNumber não usa separador de milhar nem zeros sobrando", () => {

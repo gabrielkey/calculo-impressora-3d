@@ -13,7 +13,7 @@
   >
     <header class="mt-1.5 mb-5 print:hidden">
       <h1 class="text-[26px] leading-[1.05] font-extrabold tracking-[-.03em]">Quanto custa essa peça</h1>
-      <p class="eyebrow mt-1.5 text-ink-muted">Filamento · energia · máquina · falha · margem</p>
+      <p class="eyebrow mt-1.5 text-ink-muted">Filamento · energia · máquina · falha · margem · imposto</p>
     </header>
 
     <main>
@@ -41,6 +41,13 @@
         <div class="field">
           <label for="quantity" class="field-label">Quantidade de peças</label>
           <input type="text" id="quantity" class="text-input" inputmode="numeric" value="1" />
+        </div>
+
+        <div class="field">
+          <label for="otherCosts" class="field-label">
+            Outros custos <span class="field-hint">R$ por peça, como ímãs e tinta</span>
+          </label>
+          <input type="text" id="otherCosts" class="text-input" inputmode="decimal" value="0" />
         </div>
 
         <div class="field">
@@ -72,6 +79,7 @@
             <button type="button" class="chip" data-value="50" aria-pressed="false">50%</button>
             <button type="button" class="chip" data-value="75" aria-pressed="false">75%</button>
             <button type="button" class="chip" data-value="100" aria-pressed="true">100%</button>
+            <button type="button" class="chip" data-value="150" aria-pressed="false">150%</button>
             <button type="button" class="chip" data-value="custom" aria-pressed="false">outro</button>
           </div>
           <div id="markupCustomBox" class="mt-2.5" hidden>
@@ -109,6 +117,7 @@
             class="mt-0.5 font-mono text-[40px] font-bold tracking-[-.02em] text-white print:text-[30pt] print:text-black"
           >R$ 0,00</p>
           <p id="profitLine" class="mt-2 font-mono text-[12px] text-sand print:text-black"></p>
+          <p id="taxLine" class="mt-2 font-mono text-[12px] text-sand empty:hidden print:text-black"></p>
           <p
             id="batchLine"
             class="mt-2 border-t border-graphite pt-2 font-mono text-[13px] text-white empty:hidden print:text-black"
@@ -128,9 +137,10 @@
           ></div>
         </div>
 
-        <div class="card flex gap-2.5 p-3 print:hidden">
-          <button type="button" id="pdfButton" class="btn btn-inverse flex-1">Gerar PDF</button>
-          <button type="button" id="newPartButton" class="btn btn-secondary flex-1">Nova peça</button>
+        <div class="card grid grid-cols-2 gap-2.5 p-3 print:hidden">
+          <button type="button" id="pdfButton" class="btn btn-inverse">Gerar PDF</button>
+          <button type="button" id="newPartButton" class="btn btn-secondary">Nova peça</button>
+          <button type="button" id="jsonButton" class="btn btn-secondary col-span-2">Exportar JSON</button>
         </div>
       </section>
 
@@ -141,59 +151,42 @@
             class="eyebrow cursor-pointer list-none py-0.5 text-ink-muted before:text-accent before:content-['▸_'] group-open:mb-3.5 group-open:before:content-['▾_'] [&::-webkit-details-marker]:hidden"
           >Meus valores fixos</summary>
 
-          <div class="field flex gap-2.5 *:flex-1">
-            <div>
+          <div class="grid grid-cols-2 gap-x-2.5">
+            <div class="field">
               <label for="spoolPrice" class="field-label">Preço do rolo <span class="field-hint">R$</span></label>
               <input type="text" id="spoolPrice" class="text-input" inputmode="decimal" data-setting="spoolPrice" />
             </div>
-            <div>
+            <div class="field">
               <label for="spoolWeight" class="field-label">Peso do rolo <span class="field-hint">g</span></label>
               <input type="text" id="spoolWeight" class="text-input" inputmode="decimal" data-setting="spoolWeight" />
             </div>
-          </div>
-
-          <div class="field flex gap-2.5 *:flex-1">
-            <div>
+            <div class="field">
               <label for="energyRate" class="field-label">Tarifa kWh <span class="field-hint">R$</span></label>
               <input type="text" id="energyRate" class="text-input" inputmode="decimal" data-setting="energyRate" />
             </div>
-            <div>
+            <div class="field">
               <label for="printerPower" class="field-label">Potência <span class="field-hint">watts</span></label>
               <input type="text" id="printerPower" class="text-input" inputmode="decimal" data-setting="printerPower" />
             </div>
-          </div>
-
-          <div class="field flex gap-2.5 *:flex-1">
-            <div>
+            <div class="field">
               <label for="printerPrice" class="field-label">Valor da impressora <span class="field-hint">R$</span></label>
               <input type="text" id="printerPrice" class="text-input" inputmode="decimal" data-setting="printerPrice" />
             </div>
-            <div>
+            <div class="field">
               <label for="printerLifespan" class="field-label">Vida útil <span class="field-hint">horas</span></label>
-              <input
-                type="text"
-                id="printerLifespan"
-                class="text-input"
-                inputmode="decimal"
-                data-setting="printerLifespan"
-              />
+              <input type="text" id="printerLifespan" class="text-input" inputmode="decimal" data-setting="printerLifespan" />
             </div>
-          </div>
-
-          <div class="field flex gap-2.5 *:flex-1">
-            <div>
+            <div class="field">
               <label for="packagingCost" class="field-label">Embalagem <span class="field-hint">R$ por peça</span></label>
-              <input
-                type="text"
-                id="packagingCost"
-                class="text-input"
-                inputmode="decimal"
-                data-setting="packagingCost"
-              />
+              <input type="text" id="packagingCost" class="text-input" inputmode="decimal" data-setting="packagingCost" />
             </div>
-            <div>
+            <div class="field">
               <label for="failureRate" class="field-label">Taxa de falha <span class="field-hint">%</span></label>
               <input type="text" id="failureRate" class="text-input" inputmode="decimal" data-setting="failureRate" />
+            </div>
+            <div class="field">
+              <label for="taxRate" class="field-label">Imposto <span class="field-hint">% sobre a venda</span></label>
+              <input type="text" id="taxRate" class="text-input" inputmode="decimal" data-setting="taxRate" />
             </div>
           </div>
 

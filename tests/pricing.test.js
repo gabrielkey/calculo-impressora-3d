@@ -10,9 +10,11 @@ const job = {
   markup: 100,
 };
 
+const noTax = { ...DEFAULT_SETTINGS, taxRate: 0 };
+
 describe("calculatePricing", () => {
   it("calcula cada componente com os valores padrão", () => {
-    const { costs, energyKwh, unitCost, unitPrice, unitProfit } = calculatePricing(job, DEFAULT_SETTINGS);
+    const { costs, energyKwh, unitCost } = calculatePricing(job, DEFAULT_SETTINGS);
 
     expect(costs.filament).toBeCloseTo(14.4); // 120 g / 1000 g × R$ 120
     expect(energyKwh).toBeCloseTo(0.468); // 120 W × 3,9 h
@@ -21,8 +23,39 @@ describe("calculatePricing", () => {
     expect(costs.failure).toBeCloseTo(1.4713632); // 8% de (filamento + energia + máquina)
     expect(costs.packaging).toBe(3);
     expect(unitCost).toBeCloseTo(22.8634032);
+  });
+
+  it("sem imposto, o preço é o custo mais o markup", () => {
+    const { unitPrice, unitProfit, unitTax, breakEvenPrice, unitCost } = calculatePricing(job, noTax);
     expect(unitPrice).toBeCloseTo(45.7268064); // markup de 100%
     expect(unitProfit).toBeCloseTo(22.8634032);
+    expect(unitTax).toBe(0);
+    expect(breakEvenPrice).toBe(unitCost);
+  });
+
+  it("aplica 6% de imposto sobre o preço de venda sem reduzir o lucro", () => {
+    const { unitCost, unitPrice, unitTax, unitProfit, breakEvenPrice } = calculatePricing(job, DEFAULT_SETTINGS);
+
+    expect(unitPrice).toBeCloseTo(48.6455387234); // 45,7268064 ÷ 0,94
+    expect(unitTax).toBeCloseTo(unitPrice * 0.06);
+    expect(unitProfit).toBeCloseTo(22.8634032); // igual ao cenário sem imposto
+    expect(unitCost + unitProfit + unitTax).toBeCloseTo(unitPrice);
+    expect(breakEvenPrice).toBeCloseTo(24.3227693617); // custo ÷ 0,94
+  });
+
+  it("soma outros custos ao custo da peça, sem aplicar a taxa de falha", () => {
+    const base = calculatePricing(job, DEFAULT_SETTINGS);
+    const extra = calculatePricing({ ...job, otherCosts: 5 }, DEFAULT_SETTINGS);
+
+    expect(base.costs.other).toBe(0);
+    expect(extra.costs.other).toBe(5);
+    expect(extra.costs.failure).toBe(base.costs.failure);
+    expect(extra.unitCost).toBeCloseTo(base.unitCost + 5);
+    expect(extra.unitPrice).toBeCloseTo(((base.unitCost + 5) * 2) / 0.94); // markup 100% + imposto 6%
+  });
+
+  it("recusa alíquota de 100% ou mais", () => {
+    expect(() => calculatePricing(job, { ...DEFAULT_SETTINGS, taxRate: 100 })).toThrow(RangeError);
   });
 
   it("aplica o percentual de depreciação", () => {
@@ -38,10 +71,14 @@ describe("calculatePricing", () => {
   });
 
   it("multiplica os totais pela quantidade", () => {
-    const { unitCost, unitPrice, unitProfit, batch } = calculatePricing({ ...job, quantity: 3 }, DEFAULT_SETTINGS);
+    const { unitCost, unitPrice, unitProfit, unitTax, batch } = calculatePricing(
+      { ...job, quantity: 3 },
+      DEFAULT_SETTINGS,
+    );
     expect(batch.cost).toBeCloseTo(unitCost * 3);
     expect(batch.price).toBeCloseTo(unitPrice * 3);
     expect(batch.profit).toBeCloseTo(unitProfit * 3);
+    expect(batch.tax).toBeCloseTo(unitTax * 3);
   });
 
   it("protege contra peso do rolo e vida útil zerados", () => {

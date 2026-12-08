@@ -1,6 +1,7 @@
 import { MARKUP_PRESETS } from "./config/constants.js";
-import { calculatePricing } from "./core/pricing.js";
+import { calculatePricing, MAX_TAX_RATE } from "./core/pricing.js";
 import { extractPrintData } from "./services/printReader.js";
+import { buildQuoteExport } from "./services/quoteExport.js";
 import { loadSettings, saveSettings } from "./services/settingsStorage.js";
 import { byId } from "./ui/dom.js";
 import { createJobForm } from "./ui/jobForm.js";
@@ -8,12 +9,14 @@ import { createPresetPicker } from "./ui/presetPicker.js";
 import { createResultView } from "./ui/resultView.js";
 import { createSettingsForm } from "./ui/settingsForm.js";
 import { createStatus } from "./ui/status.js";
+import { downloadJson } from "./utils/download.js";
 import { readFileAsBase64 } from "./utils/file.js";
 import { formatDecimal, parseNumber } from "./utils/number.js";
 
 const SAVED_MESSAGE_MS = 1600;
 const TITLE_RESTORE_DELAY_MS = 800;
 const FALLBACK_IMAGE_TYPE = "image/jpeg";
+const DEFAULT_FILE_NAME = "orçamento impressão 3D";
 
 /* ---------- estado da tela ---------- */
 
@@ -23,6 +26,11 @@ const state = {
   /** @type {import("./core/pricing.js").Depreciation} */
   depreciation: { percent: 100, manualValue: null },
   markup: savedSettings.markup,
+  /**
+   * Último orçamento calculado (o que está na tela), usado na exportação.
+   * @type {import("./ui/resultView.js").Quote | null}
+   */
+  lastQuote: null,
 };
 
 /* ---------- componentes ---------- */
@@ -72,9 +80,18 @@ function handleCalculate() {
   }
 
   const settings = settingsForm.read();
-  const pricing = calculatePricing({ ...job, depreciation: state.depreciation, markup: state.markup }, settings);
+  if (settings.taxRate >= MAX_TAX_RATE) {
+    printStatus.error(`o imposto precisa ser menor que ${MAX_TAX_RATE}%`);
+    return;
+  }
 
-  resultView.render({ job, settings, depreciation: state.depreciation, markup: state.markup, pricing });
+  // Cópia da depreciação: o estado continua mudando, o orçamento calculado não.
+  const depreciation = { ...state.depreciation };
+  const pricing = calculatePricing({ ...job, depreciation, markup: state.markup }, settings);
+
+  state.lastQuote = { job, settings, depreciation, markup: state.markup, pricing, createdAt: new Date() };
+
+  resultView.render(state.lastQuote);
   resultView.show();
   printStatus.clear();
   persistSettings();
@@ -85,15 +102,23 @@ function handleCalculate() {
 function handleExportPdf() {
   const { name } = jobForm.read();
   const originalTitle = document.title;
-  if (name) document.title = `${toSafeFileName(name)} orçamento`;
+  if (name) document.title = quoteFileName(name);
   window.print();
   setTimeout(() => {
     document.title = originalTitle;
   }, TITLE_RESTORE_DELAY_MS);
 }
 
+/** Baixa o orçamento que está na tela como arquivo .json. */
+function handleExportJson() {
+  if (!state.lastQuote) return;
+  const fileName = `${quoteFileName(state.lastQuote.job.name)}.json`;
+  downloadJson(buildQuoteExport(state.lastQuote), fileName);
+}
+
 function handleNewPart() {
   jobForm.reset();
+  state.lastQuote = null;
   resultView.hide();
   printStatus.clear();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -140,6 +165,11 @@ async function handlePrintFile(event) {
   }
 }
 
+/** Nome sugerido para os arquivos exportados (sem extensão). */
+function quoteFileName(partName) {
+  return partName ? `${toSafeFileName(partName)} orçamento` : DEFAULT_FILE_NAME;
+}
+
 /** Remove caracteres que não podem aparecer em nome de arquivo. */
 function toSafeFileName(text) {
   return text.replace(/[\\/:*?"<>|]/g, "");
@@ -158,6 +188,7 @@ function init() {
 
   byId("calculateButton").addEventListener("click", handleCalculate);
   byId("pdfButton").addEventListener("click", handleExportPdf);
+  byId("jsonButton").addEventListener("click", handleExportJson);
   byId("newPartButton").addEventListener("click", handleNewPart);
   byId("readPrintButton").addEventListener("click", () => byId("printFile").click());
   byId("printFile").addEventListener("change", handlePrintFile);

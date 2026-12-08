@@ -26,6 +26,7 @@
   --color-sand: #c8b896; /* falha, destaques sobre fundo escuro */
   --color-graphite: #3c4043; /* máquina, divisórias escuras */
   --color-steel: #8e9ba6; /* embalagem */
+  --color-plum: #86638a; /* outros custos */
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;

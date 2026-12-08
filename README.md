@@ -1,6 +1,9 @@
 # Quanto custa essa peça
 
-Calculadora do custo e do preço de venda de peças impressas em 3D: filamento, energia, depreciação da máquina, falha, embalagem e margem.
+Calculadora do custo e do preço de venda de peças impressas em 3D: filamento, energia, depreciação da máquina, falha, embalagem, outros custos, margem e imposto.
+
+O imposto (padrão 6%) incide sobre o preço de venda inteiro, como no Simples Nacional:
+`preço = custo × (1 + markup) ÷ (1 − imposto)`. Assim, depois de pagar o imposto, o lucro do markup fica intacto.
 
 Feita com **Tailwind CSS v4** e **JavaScript puro** (módulos ES), empacotados pelo **Vite**.
 
@@ -41,7 +44,7 @@ tests/                        testes (Vitest)
 
 | Quero mudar…                         | Arquivo                                  |
 | ------------------------------------ | ---------------------------------------- |
-| Valores padrão (rolo, kWh, máquina…) | `src/config/constants.js`                |
+| Valores padrão (rolo, kWh, imposto…) | `src/config/constants.js`                |
 | Cores, fontes e arredondamentos      | `src/styles/main.css` (bloco `@theme`)   |
 | Aparência de botões, campos, cartões | `src/styles/main.css` (`@layer components`) |
 | Fórmula do preço                     | `src/core/pricing.js` (+ `tests/pricing.test.js`) |

@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   printerLifespan: 5000, // horas de vida útil da impressora
   packagingCost: 3, // R$ por peça
   failureRate: 8, // % somado ao custo para cobrir falhas e retrabalho
+  taxRate: 6, // % de imposto sobre o preço de venda
   markup: 100, // % sobre o custo
 });
 
@@ -22,11 +23,12 @@ export const DEFAULT_SETTING_DECIMALS = 2;
 export const CUSTOM_OPTION = "custom";
 
 /** Margens que têm chip próprio; qualquer outro valor vai para o campo "outro". */
-export const MARKUP_PRESETS = Object.freeze([50, 75, 100]);
+export const MARKUP_PRESETS = Object.freeze([50, 75, 100, 150]);
 
 /**
  * Componentes do custo, na ordem da barra e da tabela.
  * `colorClass` usa as cores definidas em styles/main.css (@theme).
+ * `hideWhenZero` esconde o item da barra e da tabela quando o valor é 0.
  */
 export const COST_ITEMS = Object.freeze([
   { key: "filament", label: "Filamento", colorClass: "bg-accent" },
@@ -34,4 +36,5 @@ export const COST_ITEMS = Object.freeze([
   { key: "machine", label: "Máquina", colorClass: "bg-graphite" },
   { key: "failure", label: "Falha e retrabalho", colorClass: "bg-sand" },
   { key: "packaging", label: "Embalagem", colorClass: "bg-steel" },
+  { key: "other", label: "Outros custos", colorClass: "bg-plum", hideWhenZero: true },
 ]);

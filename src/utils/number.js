@@ -91,6 +91,17 @@ export function formatCurrency(value) {
 }
 
 /**
+ * Percentual com até 2 casas, sem zeros sobrando.
+ * @example formatPercent(6)   // "6%"
+ * @example formatPercent(4.5) // "4,5%"
+ * @param {number} value
+ * @returns {string}
+ */
+export function formatPercent(value) {
+  return `${value.toLocaleString(LOCALE, { maximumFractionDigits: 2 })}%`;
+}
+
+/**
  * Valor para preencher um campo: sem separador de milhar e sem zeros sobrando.
  * @example formatInputNumber(1.03, 3) // "1,03"
  * @param {number} value
@@ -103,13 +114,4 @@ export function formatInputNumber(value, maxDecimals) {
     minimumFractionDigits: 0,
     maximumFractionDigits: maxDecimals,
   });
-}
-
-/**
- * @example formatLongDate(new Date(2026, 11, 7)) // "07 de dezembro de 2026"
- * @param {Date} date
- * @returns {string}
- */
-export function formatLongDate(date) {
-  return date.toLocaleDateString(LOCALE, { day: "2-digit", month: "long", year: "numeric" });
 }
